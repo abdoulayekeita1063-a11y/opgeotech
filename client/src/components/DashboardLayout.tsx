@@ -110,7 +110,8 @@ export default function DashboardLayout({
             </div>
             <p className="text-sm text-muted-foreground text-center max-w-sm">
               Geotechnical engineering platform. Authentication is required to
-              access the modules — continue to launch the login flow.
+              access the modules. Continue to sign in with Google, Apple, or
+              your Microsoft / Outlook work account.
             </p>
           </div>
           <Button
@@ -118,8 +119,12 @@ export default function DashboardLayout({
             size="lg"
             className="w-full font-bold uppercase tracking-wider"
           >
-            Sign in
+            Continue with Google, Apple or Microsoft
           </Button>
+          <p className="text-xs text-muted-foreground text-center max-w-sm">
+            On the next screen, choose <strong>Microsoft</strong> to use an
+            Outlook or Microsoft 365 account such as a company work email.
+          </p>
         </div>
       </div>
     );
