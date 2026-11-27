@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 
 type FormState = {
   name: string;
@@ -301,7 +302,8 @@ export default function Piezometer() {
       return toast.error(
         "Water level depth cannot exceed the installed piezometer depth"
       );
-    create.mutate({ name: form.name.trim(), ...numeric });
+    create.mutate({
+      wallId: getActiveWallId(), name: form.name.trim(), ...numeric });
   };
   const waterLevelValue = (row: { id: number; waterLevel: number }) =>
     waterLevelDrafts[row.id] ?? String(row.waterLevel);

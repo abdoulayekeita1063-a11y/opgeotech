@@ -28,6 +28,7 @@ export const stabilityRouter = router({
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(255).optional(),
         cohesion: z.number().min(0).max(1000),
         frictionAngle: z.number().min(0).max(60),
@@ -94,6 +95,7 @@ export const stabilityRouter = router({
           benchStrengths: result.benchStrengths,
         },
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "stability", Number(id), input.title);
       return { id, ...result };
     }),
   list: protectedProcedure.query(({ ctx }) => db.listStabilityCalcs(ctx.user.id)),
@@ -109,6 +111,7 @@ export const classificationRouter = router({
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(255).optional(),
         ucs: z.number().min(0).max(500),
         rqd: z.number().min(0).max(100),
@@ -131,12 +134,14 @@ export const classificationRouter = router({
         rockClass: result.rockClass,
         interpretation: result.interpretation,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "rock_classification", Number(id), input.title);
       return { id, ...result };
     }),
   computeQ: protectedProcedure
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(255).optional(),
         rqd: z.number().min(0).max(100),
         jn: z.number().min(0.5).max(20),
@@ -159,12 +164,14 @@ export const classificationRouter = router({
         rockClass: result.rockClass,
         interpretation: result.interpretation,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "rock_classification", Number(id), input.title);
       return { id, ...result };
     }),
   computeSMR: protectedProcedure
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(255).optional(),
         rmrBasic: z.number().min(0).max(100),
         jointDip: z.number().min(0).max(90),
@@ -196,12 +203,14 @@ export const classificationRouter = router({
         rockClass: result.rockClass,
         interpretation: result.interpretation,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "rock_classification", Number(id), input.title);
       return { id, ...result };
     }),
   computeGSI: protectedProcedure
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(255).optional(),
         structureRating: z.number().min(0).max(100),
         surfaceRating: z.number().min(0).max(100),
@@ -220,6 +229,7 @@ export const classificationRouter = router({
         rockClass: result.rockClass,
         interpretation: result.interpretation,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "rock_classification", Number(id), input.title);
       return { id, ...result };
     }),
   list: protectedProcedure.query(({ ctx }) => db.listRockClassifications(ctx.user.id)),
@@ -235,6 +245,7 @@ export const inspectionRouter = router({
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         inspectionDate: z.string().min(1).max(32),
         inspector: z.string().max(255).optional(),
         zones: z.string().min(1),
@@ -253,6 +264,7 @@ export const inspectionRouter = router({
         generatedReport,
         status: "generated",
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "inspection", Number(id), input.title);
       return { id, generatedReport };
     }),
   list: protectedProcedure.query(({ ctx }) => db.listInspectionReports(ctx.user.id)),
@@ -289,6 +301,7 @@ export const blastRouter = router({
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         blastDate: z.string().min(1).max(32),
         zone: z.string().min(1).max(255),
         beforePhotoUrl: z.string().min(1),
@@ -334,6 +347,7 @@ export const blastRouter = router({
         generatedReport,
         status: "analyzed",
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "blast_assessment", Number(id), input.title);
       return { id, analysis, generatedReport };
     }),
   list: protectedProcedure.query(({ ctx }) => db.listBlastAssessments(ctx.user.id)),
@@ -389,6 +403,7 @@ export const complianceRouter = router({
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(255).optional(),
         mode: z.enum(["presplit", "no-presplit"]),
         benchFaceAngleRating: z.number().min(0).max(50),
@@ -423,6 +438,7 @@ export const complianceRouter = router({
         details: { ...result, assessmentInputs: params },
         interpretation: result.interpretation,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "compliance", Number(id), input.title);
       return { id, ...result };
     }),
   list: protectedProcedure.query(({ ctx }) => db.listComplianceChecks(ctx.user.id)),

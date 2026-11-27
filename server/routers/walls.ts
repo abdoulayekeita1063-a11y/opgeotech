@@ -1,6 +1,7 @@
 import { z } from "zod";
 import * as db from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
+import { createProjectSignedUrl, uploadWallDocument } from "../supabaseStorage";
 
 const jsonField = z.record(z.string(), z.unknown()).optional();
 const wallFields = {
@@ -38,4 +39,16 @@ export const wallDatabaseRouter = router({
   deleteLink: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => { await db.deleteWallLink(input.id, ctx.user.id); return { success: true } as const; }),
   addDocument: protectedProcedure.input(z.object({ wallId: z.number(), name: z.string().min(1).max(255), category: z.string().max(64), fileUrl: z.string().url().optional(), fileKey: z.string().max(500).optional(), notes: z.string().max(2000).optional() })).mutation(async ({ ctx, input }) => { const wall = await db.getGeotechnicalWall(input.wallId, ctx.user.id); if (!wall) throw new Error("Wall not found"); return { id: await db.addWallDocument({ ...input, userId: ctx.user.id }) }; }),
   deleteDocument: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => { await db.deleteWallDocument(input.id, ctx.user.id); return { success: true } as const; }),
+  uploadDocument: protectedProcedure.input(z.object({ wallId: z.number().int().positive(), name: z.string().min(1).max(255), category: z.string().max(64), mimeType: z.string().max(160), dataBase64: z.string().min(1).max(28_000_000), notes: z.string().max(2000).optional() })).mutation(async ({ ctx, input }) => {
+    const wall = await db.getGeotechnicalWall(input.wallId, ctx.user.id); if (!wall) throw new Error("Wall not found");
+    const data = Buffer.from(input.dataBase64, "base64"); if (data.byteLength > 20 * 1024 * 1024) throw new Error("Wall documents must be 20 MB or smaller.");
+    const uploaded = await uploadWallDocument({ userId: ctx.user.id, wallId: input.wallId, fileName: input.name, mimeType: input.mimeType, data });
+    const documentId = await db.addWallDocument({ userId: ctx.user.id, wallId: input.wallId, name: input.name, category: input.category, fileKey: uploaded.path, notes: input.notes });
+    return { id: documentId, path: uploaded.path, bucket: uploaded.bucket };
+  }),
+  documentUrl: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const document = await db.getWallDocument(input.id, ctx.user.id);
+    if (!document?.fileKey) throw new Error("Document not found");
+    return { url: await createProjectSignedUrl(document.fileKey) };
+  }),
 });

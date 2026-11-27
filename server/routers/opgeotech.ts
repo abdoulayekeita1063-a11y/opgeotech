@@ -264,6 +264,7 @@ export const loggingRouter = router({
 // ── Structural Mapping module ────────────────────────────────────────
 
 const structureShape = {
+  wallId: z.number().int().positive().optional(),
   structureId: z.string().max(64).optional(),
   zone: z.string().max(128).optional(),
   structureType: z.string().max(64).default("joint"),
@@ -301,6 +302,7 @@ export const mappingRouter = router({
         jrc: input.jrc ?? null,
         notes: input.notes ?? null,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "structure", Number(id), input.structureId ?? undefined);
       return { id };
     }),
 
@@ -345,6 +347,7 @@ export const mappingRouter = router({
 // ── Piezometer module ──────────────────────────────────────────────────
 
 const piezometerShape = {
+  wallId: z.number().int().positive().optional(),
   name: z.string().min(1).max(128),
   easting: z.number().finite(),
   northing: z.number().finite(),
@@ -367,6 +370,7 @@ export const piezometerRouter = router({
         waterLevel: input.waterLevel,
         piezometricElevation: input.elevation - input.waterLevel,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "piezometer", Number(id), input.name);
       return { id };
     }),
 
@@ -419,6 +423,7 @@ export const kinematicsRouter = router({
     .input(
       z.object({
         title: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(128).optional(),
         slopeDipDirection: z.number().min(0).max(360),
         slopeDip: z.number().min(1).max(90),
@@ -470,6 +475,7 @@ export const kinematicsRouter = router({
         inputJson: JSON.stringify({ structureIds: input.structureIds }),
         resultJson: JSON.stringify(result),
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "kinematic_analysis", Number(id), input.title);
       return { id, result };
     }),
 
@@ -550,6 +556,7 @@ export const monitoringRouter = router({
     .input(
       z.object({
         wallName: z.string().min(1).max(255),
+        wallId: z.number().int().positive().optional(),
         zone: z.string().max(128).optional(),
         status: z.enum(monitoringStatuses).default("Active"),
         ...wallRiskInspectionShape,
@@ -603,6 +610,7 @@ export const monitoringRouter = router({
         currentFs: input.currentFs ?? null,
         notes: input.notes ?? null,
       });
+      await db.linkWallRecord(input.wallId, ctx.user.id, "monitoring", Number(id), input.wallName);
       return { id, risk: wallRisk };
     }),
 

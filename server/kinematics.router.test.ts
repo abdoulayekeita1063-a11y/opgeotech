@@ -13,6 +13,7 @@ vi.mock("./db", () => ({
   }),
   listKinematicAnalyses: vi.fn(async () => stored.analyses),
   getKinematicAnalysis: vi.fn(),
+  linkWallRecord: vi.fn(),
 }));
 
 import { appRouter } from "./routers";

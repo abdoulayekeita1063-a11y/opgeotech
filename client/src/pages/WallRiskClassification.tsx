@@ -27,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { escapeHtml, exportRecordAsPdf } from "@/lib/exportPdf";
 
 const blankForm = {
@@ -783,6 +784,7 @@ export default function WallRiskClassification() {
       numericFields.map(field => [field, toNumber(form[field])])
     );
     create.mutate({
+      wallId: getActiveWallId(),
       ...form,
       ...numeric,
       zone: form.zone || undefined,

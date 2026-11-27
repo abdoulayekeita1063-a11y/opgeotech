@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Download, FileDown, Loader2, Play } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { feasibleCases } from "@/lib/kinematicResults";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { escapeHtml, exportRecordAsPdf } from "@/lib/exportPdf";
@@ -659,6 +660,7 @@ export default function KinematicAnalysis() {
     if (!title.trim()) return toast.error("Analysis title is required");
     if (!selected.length) return toast.error("Select at least one structure");
     run.mutate({
+      wallId: getActiveWallId(),
       title: title.trim(),
       zone: zone || undefined,
       slopeDip: parseFloat(slopeDip),

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Upload, Trash2, Download } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import {
   StructuralBlockViewer,
@@ -132,6 +133,7 @@ export default function StructuralMapping() {
     if ([e, n, z].some(value => value !== undefined && !Number.isFinite(value)))
       return toast.error("Coordinates must be valid numbers");
     create.mutate({
+      wallId: getActiveWallId(),
       structureId: structureId || undefined,
       zone: zone || undefined,
       structureType,

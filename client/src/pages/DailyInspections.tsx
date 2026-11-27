@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,7 @@ export default function DailyInspections({
     if (!form.observations.trim())
       return toast.error("Please enter field observations");
     create.mutate({
+      wallId: getActiveWallId(),
       title: form.title.trim(),
       inspectionDate: form.inspectionDate,
       inspector: form.inspector.trim() || undefined,

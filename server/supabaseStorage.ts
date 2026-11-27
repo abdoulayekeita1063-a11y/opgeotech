@@ -331,3 +331,22 @@ export async function createProjectSignedUrl(path: string, expiresIn = 3600) {
     ? signedUrl
     : `${baseUrl}/storage/v1${signedUrl}`;
 }
+
+export async function uploadWallDocument(input: {
+  userId: number;
+  wallId: number;
+  fileName: string;
+  mimeType: string;
+  data: Buffer;
+}) {
+  await ensureProjectBucket();
+  const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^\.+/, "").slice(0, 180);
+  if (!safeName) throw new Error("A valid filename is required.");
+  const path = `walls/${input.userId}/${input.wallId}/${safeName}`;
+  await storageRequest(`/object/${encodeURIComponent(ENV.supabaseStorageBucket)}/${encodePath(path)}`, {
+    method: "POST",
+    headers: { "Content-Type": input.mimeType || "application/octet-stream", "x-upsert": "true" },
+    body: input.data as unknown as BodyInit,
+  });
+  return { path, bucket: ENV.supabaseStorageBucket };
+}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -451,6 +452,7 @@ export default function DesignCompliance() {
   const submit = () => {
     if (!title.trim()) return toast.error("Please provide an assessment title");
     compute.mutate({
+      wallId: getActiveWallId(),
       title: title.trim(),
       zone: zone.trim() || undefined,
       mode,

@@ -11,6 +11,7 @@ vi.mock("./db", () => ({
     stored.rows.push(row);
     return stored.rows.length;
   }),
+  linkWallRecord: vi.fn(),
 }));
 import { appRouter } from "./routers";
 

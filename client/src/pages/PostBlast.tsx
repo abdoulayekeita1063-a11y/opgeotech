@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -836,6 +837,7 @@ export default function PostBlast() {
     if (!before) return toast.error("Please upload the BEFORE photo");
     if (!after) return toast.error("Please upload the AFTER photo");
     analyze.mutate({
+      wallId: getActiveWallId(),
       title: form.title.trim(),
       blastDate: form.blastDate,
       zone: form.zone.trim(),

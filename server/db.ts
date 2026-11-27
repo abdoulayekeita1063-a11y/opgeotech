@@ -740,3 +740,11 @@ export async function deleteWallLink(id: number, userId: number) { const db = aw
 export async function listWallDocuments(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(wallDocuments).where(and(eq(wallDocuments.wallId, wallId), eq(wallDocuments.userId, userId))).orderBy(desc(wallDocuments.createdAt)); }
 export async function addWallDocument(values: typeof wallDocuments.$inferInsert) { const db = await requireDb(); const result = await db.insert(wallDocuments).values(values); return Number(result[0].insertId); }
 export async function deleteWallDocument(id: number, userId: number) { const db = await requireDb(); await db.delete(wallDocuments).where(and(eq(wallDocuments.id, id), eq(wallDocuments.userId, userId))); }
+export async function getWallDocument(id: number, userId: number) { const db = await requireDb(); const rows = await db.select().from(wallDocuments).where(and(eq(wallDocuments.id, id), eq(wallDocuments.userId, userId))).limit(1); return rows[0]; }
+
+export async function linkWallRecord(wallId: number | undefined, userId: number, sourceType: string, sourceId: number, label?: string) {
+  if (!wallId) return;
+  const wall = await getGeotechnicalWall(wallId, userId);
+  if (!wall) throw new Error("Selected wall not found");
+  await addWallLink({ userId, wallId, sourceType, sourceId, label });
+}

@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { MonitoringPowerBIReport } from "@/components/MonitoringPowerBIReport";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { parseRadarWorkbook, RadarSummaryRow } from "@/lib/radarWorkbook";
 
 function formatDate(timestamp: number) {

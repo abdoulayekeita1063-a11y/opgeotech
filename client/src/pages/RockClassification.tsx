@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -264,6 +265,7 @@ function RMRForm() {
             onClick={() => {
               if (!title.trim()) return toast.error("Please provide a title");
               compute.mutate({
+                wallId: getActiveWallId(),
                 title: title.trim(),
                 zone: zone.trim() || undefined,
                 ucs: Number(ucs),
@@ -444,6 +446,7 @@ function SMRForm() {
             onClick={() => {
               if (!title.trim()) return toast.error("Please provide a title");
               compute.mutate({
+                wallId: getActiveWallId(),
                 title: title.trim(),
                 zone: zone.trim() || undefined,
                 rmrBasic: Number(rmrBasic),
@@ -609,6 +612,7 @@ function QForm() {
             onClick={() => {
               if (!title.trim()) return toast.error("Please provide a title");
               compute.mutate({
+                wallId: getActiveWallId(),
                 title: title.trim(),
                 zone: zone.trim() || undefined,
                 rqd: Number(rqd),
@@ -796,6 +800,7 @@ function GSIForm() {
             onClick={() => {
               if (!title.trim()) return toast.error("Please provide a title");
               compute.mutate({
+                wallId: getActiveWallId(),
                 title: title.trim(),
                 zone: zone.trim() || undefined,
                 structureRating: Number(structure),

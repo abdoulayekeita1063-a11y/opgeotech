@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { getActiveWallId } from "@/components/WallSelector";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +62,7 @@ export default function SlopeStability() {
       const input = buildBenchStabilityInput(benches);
       setResult(null);
       compute.mutate({
+        wallId: getActiveWallId(),
         title: form.title.trim(),
         zone: form.zone.trim() || undefined,
         ...input,
