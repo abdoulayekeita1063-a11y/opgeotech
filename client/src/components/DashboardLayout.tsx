@@ -42,7 +42,7 @@ import {
   Database,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import WallSelector from "./WallSelector";
@@ -311,7 +311,7 @@ function DashboardLayoutContent({
             </div>
           </div>
         )}
-        <main className="flex-1 p-4"><div className="mb-4 flex justify-end"><WallSelector /></div>{children}</main>
+        <main className="flex-1 p-4"><div className="mb-4 flex flex-wrap items-start justify-end gap-2"><Link href="/wall-database" className="inline-flex h-9 items-center rounded-md border border-foreground bg-background px-3 text-xs font-semibold transition-colors hover:bg-secondary"><Database className="mr-2 h-4 w-4" />Open Wall Database</Link><WallSelector /></div>{children}</main>
       </SidebarInset>
     </>
   );
