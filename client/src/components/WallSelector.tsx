@@ -118,7 +118,9 @@ export default function WallSelector() {
   };
 
   const isSaving = createWall.isPending || updateWall.isPending;
-  const associatedLabel = selectedWall ? `Associated with: ${selectedWall.name}` : "No wall association";
+  const associatedLabel = selectedWall
+    ? `Associated with: ${selectedWall.name} · ${selectedWall.status} · Risk: ${selectedWall.riskLevel}`
+    : "No wall association";
 
   return (
     <div className="rounded-lg border bg-background/80 px-3 py-2 shadow-sm">
@@ -134,7 +136,7 @@ export default function WallSelector() {
           <option value="">No wall selected</option>
           {walls.map(wall => (
             <option key={wall.id} value={wall.id}>
-              {wall.name}{wall.pit ? ` · ${wall.pit}` : ""}
+              {wall.name}{wall.pit ? ` · ${wall.pit}` : ""} · {wall.status} · Risk: {wall.riskLevel}
             </option>
           ))}
         </select>
