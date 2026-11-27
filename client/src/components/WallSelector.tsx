@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, CheckCircle2, Crosshair, Pencil, Plus, Save, X } from "lucide-react";
+import { Archive, CheckCircle2, Crosshair, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,15 @@ export default function WallSelector() {
     },
     onError: error => toast.error(error.message),
   });
+  const deleteWall = trpc.wallDatabase.delete.useMutation({
+    onSuccess: async () => {
+      await utils.wallDatabase.list.invalidate();
+      select("");
+      setQuickForm(emptyQuickForm);
+      toast.success("Wall deleted from Wall Database");
+    },
+    onError: error => toast.error(error.message),
+  });
 
   const submitNewWall = (event: React.FormEvent) => {
     event.preventDefault();
@@ -117,7 +126,13 @@ export default function WallSelector() {
     });
   };
 
-  const isSaving = createWall.isPending || updateWall.isPending;
+  const removeWall = () => {
+    if (!selectedWall) return;
+    if (!window.confirm(`Delete ${selectedWall.name} and its linked records from Wall Database? This action cannot be undone.`)) return;
+    deleteWall.mutate({ id: selectedWall.id });
+  };
+
+  const isSaving = createWall.isPending || updateWall.isPending || deleteWall.isPending;
   const associatedLabel = selectedWall
     ? `Associated with: ${selectedWall.name} · ${selectedWall.status} · Risk: ${selectedWall.riskLevel}`
     : "No wall association";
@@ -147,6 +162,9 @@ export default function WallSelector() {
             </Button>
             <Button type="button" variant="outline" size="sm" className="h-8 text-xs text-destructive" onClick={archiveWall} disabled={isSaving || selectedWall.status === "Closed"}>
               <Archive className="mr-1 h-3.5 w-3.5" /> {selectedWall.status === "Closed" ? "Archived" : "Archive"}
+            </Button>
+            <Button type="button" variant="outline" size="sm" className="h-8 text-xs text-destructive" onClick={removeWall} disabled={isSaving}>
+              <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
             </Button>
           </>
         )}
