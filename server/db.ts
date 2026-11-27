@@ -13,6 +13,10 @@ import {
   monitoringRadarReadings,
   monitoringProjects,
   monitoringRecords,
+  geotechnicalWalls,
+  wallDataLinks,
+  wallDocuments,
+  wallHistory,
   piezometers,
   radarMonitoringRows,
   rockClassifications,
@@ -718,3 +722,21 @@ export async function replaceFailureRecords(
     return values.length;
   });
 }
+
+
+// Unified geotechnical wall register
+export async function insertGeotechnicalWall(values: typeof geotechnicalWalls.$inferInsert) {
+  const db = await requireDb(); const result = await db.insert(geotechnicalWalls).values(values); return Number(result[0].insertId);
+}
+export async function listGeotechnicalWalls(userId: number) { const db = await requireDb(); return db.select().from(geotechnicalWalls).where(eq(geotechnicalWalls.userId, userId)).orderBy(desc(geotechnicalWalls.updatedAt)); }
+export async function getGeotechnicalWall(id: number, userId: number) { const db = await requireDb(); const rows = await db.select().from(geotechnicalWalls).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))).limit(1); return rows[0]; }
+export async function updateGeotechnicalWall(id: number, userId: number, values: Partial<typeof geotechnicalWalls.$inferInsert>) { const db = await requireDb(); await db.update(geotechnicalWalls).set(values).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))); }
+export async function deleteGeotechnicalWall(id: number, userId: number) { const db = await requireDb(); await db.transaction(async tx => { await tx.delete(wallDataLinks).where(and(eq(wallDataLinks.wallId, id), eq(wallDataLinks.userId, userId))); await tx.delete(wallDocuments).where(and(eq(wallDocuments.wallId, id), eq(wallDocuments.userId, userId))); await tx.delete(wallHistory).where(and(eq(wallHistory.wallId, id), eq(wallHistory.userId, userId))); await tx.delete(geotechnicalWalls).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))); }); }
+export async function addWallHistory(values: typeof wallHistory.$inferInsert) { const db = await requireDb(); await db.insert(wallHistory).values(values); }
+export async function listWallHistory(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(wallHistory).where(and(eq(wallHistory.wallId, wallId), eq(wallHistory.userId, userId))).orderBy(desc(wallHistory.createdAt)); }
+export async function listWallLinks(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(wallDataLinks).where(and(eq(wallDataLinks.wallId, wallId), eq(wallDataLinks.userId, userId))).orderBy(desc(wallDataLinks.createdAt)); }
+export async function addWallLink(values: typeof wallDataLinks.$inferInsert) { const db = await requireDb(); const result = await db.insert(wallDataLinks).values(values); return Number(result[0].insertId); }
+export async function deleteWallLink(id: number, userId: number) { const db = await requireDb(); await db.delete(wallDataLinks).where(and(eq(wallDataLinks.id, id), eq(wallDataLinks.userId, userId))); }
+export async function listWallDocuments(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(wallDocuments).where(and(eq(wallDocuments.wallId, wallId), eq(wallDocuments.userId, userId))).orderBy(desc(wallDocuments.createdAt)); }
+export async function addWallDocument(values: typeof wallDocuments.$inferInsert) { const db = await requireDb(); const result = await db.insert(wallDocuments).values(values); return Number(result[0].insertId); }
+export async function deleteWallDocument(id: number, userId: number) { const db = await requireDb(); await db.delete(wallDocuments).where(and(eq(wallDocuments.id, id), eq(wallDocuments.userId, userId))); }

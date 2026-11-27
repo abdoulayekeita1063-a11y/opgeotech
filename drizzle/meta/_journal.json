@@ -162,6 +162,13 @@
       "when": 1793951982888,
       "tag": "0022_sturdy_ogun",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1795790463179,
+      "tag": "0023_blushing_bloodaxe",
+      "breakpoints": true
     }
   ]
 }

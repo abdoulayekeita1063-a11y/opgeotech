@@ -22,6 +22,7 @@ import { reportingRouter } from "./routers/reporting";
 import { bermRouter } from "./routers/berm";
 import { collaborationRouter } from "./routers/collaboration";
 import { projectStorageRouter } from "./routers/projectStorage";
+import { wallDatabaseRouter } from "./routers/walls";
 
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -53,6 +54,7 @@ export const appRouter = router({
   berm: bermRouter,
   collaboration: collaborationRouter,
   projectStorage: projectStorageRouter,
+  wallDatabase: wallDatabaseRouter,
 });
 
 export type AppRouter = typeof appRouter;

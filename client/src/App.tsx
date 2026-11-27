@@ -24,6 +24,7 @@ import LoggingData from "./pages/LoggingData";
 import AISlopeAnalysis from "./pages/AISlopeAnalysis";
 import Piezometer from "./pages/Piezometer";
 import TeamWorkspace from "./pages/TeamWorkspace";
+import WallDatabase from "./pages/WallDatabase";
 
 function LegacyRedirect({ to }: { to: string }) {
   useEffect(() => {
@@ -63,6 +64,7 @@ function Router() {
         <Route path={"/monitoring"} component={Monitoring} />
         <Route path={"/piezometer"} component={Piezometer} />
         <Route path={"/team-workspace"} component={TeamWorkspace} />
+        <Route path={"/wall-database"} component={WallDatabase} />
         <Route
           path={"/radar-report"}
           component={() => <LegacyRedirect to="/monitoring#report" />}

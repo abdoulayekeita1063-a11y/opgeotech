@@ -40,6 +40,7 @@ import {
   Triangle,
   Waves,
   UsersRound,
+  Database,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -64,6 +65,7 @@ const menuItems = [
   },
   { icon: Activity, label: "Monitoring", path: "/monitoring" },
   { icon: Waves, label: "Piezometer", path: "/piezometer" },
+  { icon: Database, label: "Wall Database", path: "/wall-database" },
   { icon: UsersRound, label: "Team Workspace", path: "/team-workspace" },
   { icon: Archive, label: "Archive", path: "/archive" },
   { icon: Download, label: "Desktop Installer", path: "/download" },

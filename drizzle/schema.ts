@@ -573,3 +573,25 @@ export const projectSyncTokens = mysqlTable("project_sync_tokens", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   revokedAt: timestamp("revokedAt"),
 });
+
+/** Unified geotechnical wall register. JSON fields keep evolving engineering inputs extensible. */
+export const geotechnicalWalls = mysqlTable("geotechnical_walls", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  pit: varchar("pit", { length: 128 }), phase: varchar("phase", { length: 128 }), sector: varchar("sector", { length: 128 }),
+  startBench: varchar("startBench", { length: 64 }), endBench: varchar("endBench", { length: 64 }),
+  status: mysqlEnum("status", ["Active", "Monitoring", "Remediated", "Closed"]).default("Active").notNull(),
+  riskLevel: mysqlEnum("riskLevel", ["Low", "Moderate", "High", "Critical"]).default("Low").notNull(),
+  description: text("description"), geometryJson: json("geometryJson"), rockMassJson: json("rockMassJson"), structuresJson: json("structuresJson"), strengthJson: json("strengthJson"), stabilityJson: json("stabilityJson"), monitoringJson: json("monitoringJson"), waterJson: json("waterJson"), blastingJson: json("blastingJson"), inspectionJson: json("inspectionJson"),
+  riskScore: double("riskScore"), completenessPct: double("completenessPct").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export const wallDataLinks = mysqlTable("wall_data_links", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), wallId: int("wallId").notNull(), sourceType: varchar("sourceType", { length: 64 }).notNull(), sourceId: int("sourceId").notNull(), label: varchar("label", { length: 255 }), createdAt: timestamp("createdAt").defaultNow().notNull() });
+export const wallDocuments = mysqlTable("wall_documents", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), wallId: int("wallId").notNull(), name: varchar("name", { length: 255 }).notNull(), category: varchar("category", { length: 64 }).notNull(), fileUrl: text("fileUrl"), fileKey: text("fileKey"), notes: text("notes"), createdAt: timestamp("createdAt").defaultNow().notNull() });
+export const wallHistory = mysqlTable("wall_history", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), wallId: int("wallId").notNull(), versionNumber: int("versionNumber").notNull(), action: varchar("action", { length: 32 }).notNull(), changeSummary: text("changeSummary"), snapshotJson: json("snapshotJson").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull() });
+export type GeotechnicalWall = typeof geotechnicalWalls.$inferSelect;
+export type InsertGeotechnicalWall = typeof geotechnicalWalls.$inferInsert;
+export type WallDataLink = typeof wallDataLinks.$inferSelect;
+export type WallDocument = typeof wallDocuments.$inferSelect;
+export type WallHistory = typeof wallHistory.$inferSelect;
