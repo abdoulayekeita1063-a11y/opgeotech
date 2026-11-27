@@ -21,7 +21,6 @@ import WallRiskClassification from "./pages/WallRiskClassification";
 import Download from "./pages/Download";
 import Drilling from "./pages/Drilling";
 import LoggingData from "./pages/LoggingData";
-import AISlopeAnalysis from "./pages/AISlopeAnalysis";
 import Piezometer from "./pages/Piezometer";
 import TeamWorkspace from "./pages/TeamWorkspace";
 import WallDatabase from "./pages/WallDatabase";
@@ -40,7 +39,6 @@ function Router() {
         <Route path={"/"} component={Home} />
         <Route path={"/reporting"} component={Reporting} />
         <Route path={"/stability"} component={SlopeStability} />
-        <Route path={"/ai-slope-analysis"} component={AISlopeAnalysis} />
         <Route path={"/classification"} component={RockClassification} />
         <Route
           path={"/inspections"}
