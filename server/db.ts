@@ -14,6 +14,7 @@ import {
   monitoringProjects,
   monitoringRecords,
   geotechnicalWalls,
+  hazardMapSignatures,
   wallDataLinks,
   wallDocuments,
   wallHistory,
@@ -731,7 +732,7 @@ export async function insertGeotechnicalWall(values: typeof geotechnicalWalls.$i
 export async function listGeotechnicalWalls(userId: number) { const db = await requireDb(); return db.select().from(geotechnicalWalls).where(eq(geotechnicalWalls.userId, userId)).orderBy(desc(geotechnicalWalls.updatedAt)); }
 export async function getGeotechnicalWall(id: number, userId: number) { const db = await requireDb(); const rows = await db.select().from(geotechnicalWalls).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))).limit(1); return rows[0]; }
 export async function updateGeotechnicalWall(id: number, userId: number, values: Partial<typeof geotechnicalWalls.$inferInsert>) { const db = await requireDb(); await db.update(geotechnicalWalls).set(values).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))); }
-export async function deleteGeotechnicalWall(id: number, userId: number) { const db = await requireDb(); await db.transaction(async tx => { await tx.delete(wallDataLinks).where(and(eq(wallDataLinks.wallId, id), eq(wallDataLinks.userId, userId))); await tx.delete(wallDocuments).where(and(eq(wallDocuments.wallId, id), eq(wallDocuments.userId, userId))); await tx.delete(wallHistory).where(and(eq(wallHistory.wallId, id), eq(wallHistory.userId, userId))); await tx.delete(geotechnicalWalls).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))); }); }
+export async function deleteGeotechnicalWall(id: number, userId: number) { const db = await requireDb(); await db.transaction(async tx => { await tx.delete(wallDataLinks).where(and(eq(wallDataLinks.wallId, id), eq(wallDataLinks.userId, userId))); await tx.delete(wallDocuments).where(and(eq(wallDocuments.wallId, id), eq(wallDocuments.userId, userId))); await tx.delete(wallHistory).where(and(eq(wallHistory.wallId, id), eq(wallHistory.userId, userId))); await tx.delete(hazardMapSignatures).where(and(eq(hazardMapSignatures.wallId, id), eq(hazardMapSignatures.userId, userId))); await tx.delete(geotechnicalWalls).where(and(eq(geotechnicalWalls.id, id), eq(geotechnicalWalls.userId, userId))); }); }
 export async function addWallHistory(values: typeof wallHistory.$inferInsert) { const db = await requireDb(); await db.insert(wallHistory).values(values); }
 export async function listWallHistory(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(wallHistory).where(and(eq(wallHistory.wallId, wallId), eq(wallHistory.userId, userId))).orderBy(desc(wallHistory.createdAt)); }
 export async function listWallLinks(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(wallDataLinks).where(and(eq(wallDataLinks.wallId, wallId), eq(wallDataLinks.userId, userId))).orderBy(desc(wallDataLinks.createdAt)); }
@@ -741,6 +742,18 @@ export async function listWallDocuments(wallId: number, userId: number) { const 
 export async function addWallDocument(values: typeof wallDocuments.$inferInsert) { const db = await requireDb(); const result = await db.insert(wallDocuments).values(values); return Number(result[0].insertId); }
 export async function deleteWallDocument(id: number, userId: number) { const db = await requireDb(); await db.delete(wallDocuments).where(and(eq(wallDocuments.id, id), eq(wallDocuments.userId, userId))); }
 export async function getWallDocument(id: number, userId: number) { const db = await requireDb(); const rows = await db.select().from(wallDocuments).where(and(eq(wallDocuments.id, id), eq(wallDocuments.userId, userId))).limit(1); return rows[0]; }
+export async function listHazardMapSignatures(wallId: number, userId: number) { const db = await requireDb(); return db.select().from(hazardMapSignatures).where(and(eq(hazardMapSignatures.wallId, wallId), eq(hazardMapSignatures.userId, userId))).orderBy(desc(hazardMapSignatures.signedAt)); }
+export async function upsertHazardMapSignature(values: typeof hazardMapSignatures.$inferInsert) {
+  const db = await requireDb();
+  const existing = await db.select().from(hazardMapSignatures).where(and(eq(hazardMapSignatures.wallId, values.wallId), eq(hazardMapSignatures.userId, values.userId), eq(hazardMapSignatures.role, values.role))).limit(1);
+  if (existing[0]) {
+    await db.update(hazardMapSignatures).set({ signerName: values.signerName, signedAt: values.signedAt, comment: values.comment ?? null }).where(and(eq(hazardMapSignatures.id, existing[0].id), eq(hazardMapSignatures.userId, values.userId)));
+    return existing[0].id;
+  }
+  const result = await db.insert(hazardMapSignatures).values(values);
+  return Number(result[0].insertId);
+}
+export async function deleteHazardMapSignature(id: number, userId: number) { const db = await requireDb(); await db.delete(hazardMapSignatures).where(and(eq(hazardMapSignatures.id, id), eq(hazardMapSignatures.userId, userId))); }
 
 export async function linkWallRecord(wallId: number | undefined, userId: number, sourceType: string, sourceId: number, label?: string) {
   if (!wallId) return;

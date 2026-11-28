@@ -4,6 +4,14 @@ import { protectedProcedure, router } from "../_core/trpc";
 import { createProjectSignedUrl, uploadWallDocument } from "../supabaseStorage";
 
 const jsonField = z.record(z.string(), z.unknown()).optional();
+const hazardMapSignatoryRole = z.enum([
+  "Mining Manager",
+  "Chief Engineer",
+  "Chief Geologist",
+  "Chief Surveyor",
+  "Geotechnical Superintendent",
+  "Senior Pit Superintendent",
+]);
 const wallFields = {
   name: z.string().min(1).max(255), pit: z.string().max(128).optional(), phase: z.string().max(128).optional(), sector: z.string().max(128).optional(), startBench: z.string().max(64).optional(), endBench: z.string().max(64).optional(), status: z.enum(["Active", "Monitoring", "Remediated", "Closed"]).optional(), riskLevel: z.enum(["Low", "Moderate", "High", "Critical"]).optional(), description: z.string().max(10000).optional(), geometryJson: jsonField, rockMassJson: jsonField, structuresJson: jsonField, strengthJson: jsonField, stabilityJson: jsonField, monitoringJson: jsonField, waterJson: jsonField, blastingJson: jsonField, inspectionJson: jsonField, riskScore: z.number().min(0).max(100).optional(),
 };
@@ -17,11 +25,12 @@ export const wallDatabaseRouter = router({
   get: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ ctx, input }) => {
     const wall = await db.getGeotechnicalWall(input.id, ctx.user.id);
     if (!wall) throw new Error("Wall not found");
-    const [links, documents, history, linkedResults] = await Promise.all([
+    const [links, documents, history, linkedResults, signatures] = await Promise.all([
       db.listWallLinks(input.id, ctx.user.id),
       db.listWallDocuments(input.id, ctx.user.id),
       db.listWallHistory(input.id, ctx.user.id),
       db.listWallLinkedResults(input.id, ctx.user.id),
+      db.listHazardMapSignatures(input.id, ctx.user.id),
     ]);
     const latestResults = {
       all: linkedResults,
@@ -31,7 +40,7 @@ export const wallDatabaseRouter = router({
       gsi: linkedResults.find(result => result.sourceType === "rock_classification" && result.system === "GSI") ?? null,
       blast: linkedResults.find(result => result.sourceType === "blast_assessment") ?? null,
     };
-    return { wall, links, documents, history, latestResults };
+    return { wall, links, documents, history, latestResults, signatures };
   }),
   create: protectedProcedure.input(z.object(wallFields)).mutation(async ({ ctx, input }) => {
     const data = { ...input, userId: ctx.user.id, status: input.status ?? "Active", riskLevel: input.riskLevel ?? "Low", completenessPct: completeness(input) } as const;
@@ -50,6 +59,12 @@ export const wallDatabaseRouter = router({
   delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { await db.deleteGeotechnicalWall(input.id, ctx.user.id); return { success: true } as const; }),
   addLink: protectedProcedure.input(z.object({ wallId: z.number(), sourceType: z.string().max(64), sourceId: z.number(), label: z.string().max(255).optional() })).mutation(async ({ ctx, input }) => { const wall = await db.getGeotechnicalWall(input.wallId, ctx.user.id); if (!wall) throw new Error("Wall not found"); return { id: await db.addWallLink({ ...input, userId: ctx.user.id }) }; }),
   deleteLink: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => { await db.deleteWallLink(input.id, ctx.user.id); return { success: true } as const; }),
+  signHazardMap: protectedProcedure.input(z.object({ wallId: z.number().int().positive(), role: hazardMapSignatoryRole, signerName: z.string().min(1).max(255), comment: z.string().max(2000).optional() })).mutation(async ({ ctx, input }) => {
+    const wall = await db.getGeotechnicalWall(input.wallId, ctx.user.id); if (!wall) throw new Error("Wall not found");
+    const id = await db.upsertHazardMapSignature({ ...input, userId: ctx.user.id, signedAt: new Date(), comment: input.comment ?? null });
+    return { id };
+  }),
+  deleteHazardMapSignature: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { await db.deleteHazardMapSignature(input.id, ctx.user.id); return { success: true } as const; }),
   addDocument: protectedProcedure.input(z.object({ wallId: z.number(), name: z.string().min(1).max(255), category: z.string().max(64), fileUrl: z.string().url().optional(), fileKey: z.string().max(500).optional(), notes: z.string().max(2000).optional() })).mutation(async ({ ctx, input }) => { const wall = await db.getGeotechnicalWall(input.wallId, ctx.user.id); if (!wall) throw new Error("Wall not found"); return { id: await db.addWallDocument({ ...input, userId: ctx.user.id }) }; }),
   deleteDocument: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => { await db.deleteWallDocument(input.id, ctx.user.id); return { success: true } as const; }),
   uploadDocument: protectedProcedure.input(z.object({ wallId: z.number().int().positive(), name: z.string().min(1).max(255), category: z.string().max(64), mimeType: z.string().max(160), dataBase64: z.string().min(1).max(28_000_000), notes: z.string().max(2000).optional() })).mutation(async ({ ctx, input }) => {

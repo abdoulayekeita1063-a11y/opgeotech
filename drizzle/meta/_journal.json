@@ -169,6 +169,13 @@
       "when": 1795790463179,
       "tag": "0023_blushing_bloodaxe",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1795880092230,
+      "tag": "0024_lucky_doctor_strange",
+      "breakpoints": true
     }
   ]
 }

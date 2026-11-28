@@ -590,8 +590,21 @@ export const geotechnicalWalls = mysqlTable("geotechnical_walls", {
 export const wallDataLinks = mysqlTable("wall_data_links", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), wallId: int("wallId").notNull(), sourceType: varchar("sourceType", { length: 64 }).notNull(), sourceId: int("sourceId").notNull(), label: varchar("label", { length: 255 }), createdAt: timestamp("createdAt").defaultNow().notNull() });
 export const wallDocuments = mysqlTable("wall_documents", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), wallId: int("wallId").notNull(), name: varchar("name", { length: 255 }).notNull(), category: varchar("category", { length: 64 }).notNull(), fileUrl: text("fileUrl"), fileKey: text("fileKey"), notes: text("notes"), createdAt: timestamp("createdAt").defaultNow().notNull() });
 export const wallHistory = mysqlTable("wall_history", { id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), wallId: int("wallId").notNull(), versionNumber: int("versionNumber").notNull(), action: varchar("action", { length: 32 }).notNull(), changeSummary: text("changeSummary"), snapshotJson: json("snapshotJson").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull() });
+/** Role-based approval signatures for a wall's geotechnical hazard map. */
+export const hazardMapSignatures = mysqlTable("hazard_map_signatures", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  wallId: int("wallId").notNull(),
+  role: varchar("role", { length: 80 }).notNull(),
+  signerName: varchar("signerName", { length: 255 }).notNull(),
+  signedAt: timestamp("signedAt").notNull(),
+  comment: text("comment"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
 export type GeotechnicalWall = typeof geotechnicalWalls.$inferSelect;
 export type InsertGeotechnicalWall = typeof geotechnicalWalls.$inferInsert;
 export type WallDataLink = typeof wallDataLinks.$inferSelect;
 export type WallDocument = typeof wallDocuments.$inferSelect;
 export type WallHistory = typeof wallHistory.$inferSelect;
+export type HazardMapSignature = typeof hazardMapSignatures.$inferSelect;

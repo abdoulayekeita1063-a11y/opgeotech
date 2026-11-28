@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
 import { trpc } from "@/lib/trpc";
 import { getActiveWallId } from "@/components/WallSelector";
+import { HazardMapSignatures } from "@/components/HazardMapSignatures";
 import { escapeHtml, exportRecordAsPdf } from "@/lib/exportPdf";
 
 const blankForm = {
@@ -1510,6 +1511,8 @@ export default function WallRiskClassification() {
           )}
         </div>
       </div>
+
+      <HazardMapSignatures wallId={getActiveWallId() ?? null} />
 
       <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
