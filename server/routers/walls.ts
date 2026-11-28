@@ -17,8 +17,21 @@ export const wallDatabaseRouter = router({
   get: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ ctx, input }) => {
     const wall = await db.getGeotechnicalWall(input.id, ctx.user.id);
     if (!wall) throw new Error("Wall not found");
-    const [links, documents, history] = await Promise.all([db.listWallLinks(input.id, ctx.user.id), db.listWallDocuments(input.id, ctx.user.id), db.listWallHistory(input.id, ctx.user.id)]);
-    return { wall, links, documents, history };
+    const [links, documents, history, linkedResults] = await Promise.all([
+      db.listWallLinks(input.id, ctx.user.id),
+      db.listWallDocuments(input.id, ctx.user.id),
+      db.listWallHistory(input.id, ctx.user.id),
+      db.listWallLinkedResults(input.id, ctx.user.id),
+    ]);
+    const latestResults = {
+      all: linkedResults,
+      rmr: linkedResults.find(result => result.sourceType === "rock_classification" && result.system === "RMR") ?? null,
+      smr: linkedResults.find(result => result.sourceType === "rock_classification" && result.system === "SMR") ?? null,
+      q: linkedResults.find(result => result.sourceType === "rock_classification" && result.system === "Q") ?? null,
+      gsi: linkedResults.find(result => result.sourceType === "rock_classification" && result.system === "GSI") ?? null,
+      blast: linkedResults.find(result => result.sourceType === "blast_assessment") ?? null,
+    };
+    return { wall, links, documents, history, latestResults };
   }),
   create: protectedProcedure.input(z.object(wallFields)).mutation(async ({ ctx, input }) => {
     const data = { ...input, userId: ctx.user.id, status: input.status ?? "Active", riskLevel: input.riskLevel ?? "Low", completenessPct: completeness(input) } as const;

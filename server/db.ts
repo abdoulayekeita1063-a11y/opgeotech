@@ -748,3 +748,91 @@ export async function linkWallRecord(wallId: number | undefined, userId: number,
   if (!wall) throw new Error("Selected wall not found");
   await addWallLink({ userId, wallId, sourceType, sourceId, label });
 }
+
+/**
+ * Resolve linked engineering records for a wall. The link, wall and source
+ * record are all scoped to the authenticated user before anything is returned.
+ */
+export async function listWallLinkedResults(wallId: number, userId: number) {
+  const db = await requireDb();
+  const links = await listWallLinks(wallId, userId);
+  const results = await Promise.all(links.map(async link => {
+    const sourceTables = {
+      stability: stabilityCalcs,
+      inspection: inspectionReports,
+      structure: structures,
+      piezometer: piezometers,
+      kinematic_analysis: kinematicAnalyses,
+      monitoring: monitoringRecords,
+      compliance: complianceChecks,
+    } as const;
+    const table = sourceTables[link.sourceType as keyof typeof sourceTables];
+    if (table) {
+      const rows = await db.select().from(table).where(and(
+        eq(table.id, link.sourceId),
+        eq(table.userId, userId),
+      )).limit(1);
+      const record = rows[0] as Record<string, unknown> | undefined;
+      if (!record) return null;
+      const title = String(record.title ?? record.wallName ?? record.name ?? link.label ?? link.sourceType);
+      return {
+        linkId: link.id,
+        sourceType: link.sourceType,
+        sourceId: link.sourceId,
+        label: link.label,
+        title,
+        zone: record.zone ?? record.area ?? null,
+        createdAt: record.createdAt,
+        metrics: Object.fromEntries(Object.entries(record).filter(([key, value]) =>
+          ["fsFellenius", "fsBishop", "riskScore", "riskClass", "riskLevel", "wallAssessmentScore", "rmr", "gsi", "qSystem", "inspectionDate", "compliant", "compliancePct", "dip", "dipDirection", "piezometricElevation", "waterLevel", "resultJson"].includes(key) && value !== null && value !== undefined,
+        )),
+      };
+    }
+    if (link.sourceType === "rock_classification") {
+      const rows = await db.select().from(rockClassifications).where(and(
+        eq(rockClassifications.id, link.sourceId),
+        eq(rockClassifications.userId, userId),
+      )).limit(1);
+      const record = rows[0];
+      if (!record) return null;
+      return {
+        linkId: link.id,
+        sourceType: link.sourceType,
+        sourceId: record.id,
+        label: link.label,
+        system: record.system,
+        score: record.score,
+        rockClass: record.rockClass,
+        title: record.title,
+        zone: record.zone,
+        interpretation: record.interpretation,
+        createdAt: record.createdAt,
+        metrics: { score: record.score, rockClass: record.rockClass },
+      };
+    }
+    if (link.sourceType === "blast_assessment") {
+      const rows = await db.select().from(blastAssessments).where(and(
+        eq(blastAssessments.id, link.sourceId),
+        eq(blastAssessments.userId, userId),
+      )).limit(1);
+      const record = rows[0];
+      if (!record) return null;
+      return {
+        linkId: link.id,
+        sourceType: link.sourceType,
+        sourceId: record.id,
+        label: link.label,
+        qualityScore: record.qualityScore,
+        fragmentationRating: record.fragmentationRating,
+        overbreakDetected: record.overbreakDetected,
+        title: record.title,
+        zone: record.zone,
+        blastDate: record.blastDate,
+        createdAt: record.createdAt,
+        metrics: { qualityScore: record.qualityScore, fragmentationRating: record.fragmentationRating, overbreakDetected: record.overbreakDetected },
+      };
+    }
+    return null;
+  }));
+  return results.filter((result): result is NonNullable<typeof result> => result !== null);
+}
