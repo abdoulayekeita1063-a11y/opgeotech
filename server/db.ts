@@ -807,7 +807,7 @@ export async function listWallLinkedResults(wallId: number, userId: number) {
         zone: record.zone,
         interpretation: record.interpretation,
         createdAt: record.createdAt,
-        metrics: { score: record.score, rockClass: record.rockClass },
+        metrics: { system: record.system, score: record.score, rockClass: record.rockClass },
       };
     }
     if (link.sourceType === "blast_assessment") {
