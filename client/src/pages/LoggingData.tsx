@@ -126,6 +126,34 @@ const rockSourceColumns = sourceColumns.filter(
     !["structureDepth", "structureType", "alphaDip", "betaDipDir"].includes(key)
 );
 
+const discontinuityHeaderAliases: Record<string, string[]> = {
+  holeId: ["Hole ID", "HoleID", "HOLEID", "Borehole ID"],
+  holeDip: ["Hole Dip", "HoleDip", "Borehole Dip"],
+  holeAzimuth: [
+    "Hole Azimuth",
+    "Hole Azimut",
+    "HoleAzimuth",
+    "Borehole Azimuth",
+  ],
+  structureDepth: ["Structure Depth", "Structure Depth (m)", "Discontinuity Depth"],
+  structureType: ["Structure Type", "Discontinuity Type", "Joint Type"],
+  alphaDip: ["Alpha / Dip", "Alpha/Dip", "Alpha", "Alpha Angle"],
+  betaDipDir: [
+    "Beta / Dip Dir.",
+    "Beta / Dip Direction",
+    "Beta/Dip Direction",
+    "Beta",
+    "Beta Angle",
+  ],
+  dip: ["Dip", "True Dip", "Discontinuity Dip"],
+  dipDirection: [
+    "Dip Direction",
+    "Dip Dir.",
+    "Dip Direction (°)",
+    "True Dip Direction",
+  ],
+};
+
 // Source workbook positions, including the blank separator columns used by HOLEID.
 const workbookColumnIndexes = [
   1, 2, 4, 9, 10, 15, 13, 21, 22, 23, 24, 26, 27, 33, 34,
@@ -244,12 +272,54 @@ function findHeaderIndex(header: unknown[], labels: string[]) {
   const normalized = labels.map(label =>
     label.toLowerCase().replace(/[^a-z0-9]/g, "")
   );
-  return header.findIndex(value => {
-    const cell = stringify(value)
+  const cells = header.map(value =>
+    stringify(value)
       .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
+      .replace(/[^a-z0-9]/g, "")
+  );
+  const exactIndex = cells.findIndex(cell => normalized.includes(cell));
+  if (exactIndex >= 0) return exactIndex;
+  return cells.findIndex(cell => {
     return normalized.some(label => cell === label || cell.includes(label));
   });
+}
+
+function findSectionMatrix(
+  workbook: XLSX.WorkBook,
+  section: "rock" | "discontinuity",
+  sectionColumns: readonly Column[]
+) {
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    if (!sheet) continue;
+    const matrix = XLSX.utils.sheet_to_json(sheet, {
+      header: 1,
+      defval: "",
+      raw: false,
+    }) as unknown[][];
+    const labelRow = matrix.findIndex(row => {
+      const matches = sectionColumns.filter(([key, label]) =>
+        findHeaderIndex(
+          row,
+          section === "discontinuity"
+            ? [...(discontinuityHeaderAliases[key] ?? []), label]
+            : [label]
+        ) >= 0
+      ).length;
+      return section === "rock"
+        ? matches >= 2 && findHeaderIndex(row, ["Stratigraphy"]) >= 0
+        : matches >= 2 &&
+            findHeaderIndex(row, [
+              ...discontinuityHeaderAliases.structureDepth,
+              ...discontinuityHeaderAliases.alphaDip,
+              ...discontinuityHeaderAliases.holeId,
+            ]) >= 0;
+    });
+    if (labelRow >= 0) return { matrix, labelRow };
+  }
+  throw new Error(
+    `Could not find the ${section === "rock" ? "Rock mass classification" : "Discontinuity data"} header row in any worksheet`
+  );
 }
 
 function normalizeRoughnessValue(value: string) {
@@ -517,14 +587,14 @@ export default function LoggingData() {
         type: "array",
         cellDates: true,
       });
-      const sheet = workbook.Sheets[workbook.SheetNames[0] ?? ""];
-      if (!sheet) throw new Error("The workbook has no readable worksheet");
-      const matrix = XLSX.utils.sheet_to_json(sheet, {
-        header: 1,
-        defval: "",
-        raw: false,
-      }) as unknown[][];
       const nextMetadata = emptyMetadata();
+      const sectionColumns =
+        section === "rock" ? rockMassColumns : discontinuityColumns;
+      const { matrix, labelRow } = findSectionMatrix(
+        workbook,
+        section,
+        sectionColumns
+      );
       const metadataRows = matrix.slice(0, 4);
       const lookup: Record<string, string> = {
         projectName: "project name",
@@ -551,26 +621,6 @@ export default function LoggingData() {
       for (const [key, label] of Object.entries(lookup))
         nextMetadata[key] =
           metadataRows.map(row => findValue(row, label)).find(Boolean) ?? "";
-      const sectionColumns =
-        section === "rock" ? rockMassColumns : discontinuityColumns;
-      const headerLabels = sectionColumns.flatMap(([, label]) => [label]);
-      const labelRow = matrix.findIndex(row => {
-        const matches = headerLabels.filter(
-          label => findHeaderIndex(row, [label]) >= 0
-        ).length;
-        return section === "rock"
-          ? matches >= 2 && findHeaderIndex(row, ["Stratigraphy"]) >= 0
-          : matches >= 2 &&
-              findHeaderIndex(row, [
-                "Structure Depth",
-                "Alpha / Dip",
-                "Hole ID",
-              ]) >= 0;
-      });
-      if (labelRow < 0)
-        throw new Error(
-          `Could not find the ${section === "rock" ? "Rock mass classification" : "Discontinuity data"} header row`
-        );
       const start = labelRow + 1;
       const header = matrix[labelRow] ?? [];
       const headerIndexes: Record<string, number> = {};
@@ -580,12 +630,18 @@ export default function LoggingData() {
             ? findRqdHeaderIndex(header, "length")
             : key === "rqdPercent"
               ? findRqdHeaderIndex(header, "percent")
-              : findHeaderIndex(
-                  header,
-                  key === "microRoughness"
-                    ? [label, key, "Roughness"]
-                    : [label, key]
-                );
+            : findHeaderIndex(
+              header,
+              key === "microRoughness"
+                ? [label, key, "Roughness"]
+                : section === "discontinuity"
+                  ? [
+                      ...(discontinuityHeaderAliases[key] ?? []),
+                      label,
+                      key,
+                    ]
+                  : [label, key]
+            );
         if (index >= 0) headerIndexes[key] = index;
       });
       const imported = matrix
@@ -614,11 +670,8 @@ export default function LoggingData() {
           return row;
         })
         .filter(row => Object.values(row).some(value => value.trim()));
-      if (section === "discontinuity") {
-        const importedErrors = orientationErrors(imported);
-        if (importedErrors.length)
-          throw new Error(`Validation failed: ${importedErrors[0]}`);
-      }
+      const importedErrors =
+        section === "discontinuity" ? orientationErrors(imported) : [];
       setMetadata(current => (section === "rock" ? nextMetadata : current));
       commitRows(current => {
         const merged = current.slice(
@@ -641,6 +694,10 @@ export default function LoggingData() {
       toast.success(
         `Imported ${imported.length} ${section === "rock" ? "rock mass classification" : "discontinuity data"} interval${imported.length === 1 ? "" : "s"}`
       );
+      if (importedErrors.length)
+        toast.warning(
+          `${importedErrors.length} orientation issue${importedErrors.length === 1 ? "" : "s"} remain${importedErrors.length === 1 ? "s" : ""}. Complete the missing values before saving.`
+        );
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Unable to read workbook"
