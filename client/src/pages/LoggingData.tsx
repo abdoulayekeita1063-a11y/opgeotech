@@ -253,7 +253,10 @@ function alphaBetaToTrueOrientation(
   const trueDip = Math.atan2(Math.hypot(pole.e, pole.n), pole.u) / rad;
   const normalBearing = (Math.atan2(pole.e, pole.n) / rad + 360) % 360;
   const trueDipDirection = (normalBearing + 180) % 360;
-  return { dip: trueDip.toFixed(1), dipDirection: trueDipDirection.toFixed(1) };
+  return {
+    dip: String(Math.round(trueDip)),
+    dipDirection: String(Math.round(trueDipDirection)),
+  };
 }
 
 function findValue(row: unknown[], label: string) {
@@ -1434,8 +1437,14 @@ export default function LoggingData() {
           {renderSpreadsheetHelp()}
           <p className="mb-2 text-xs text-muted-foreground">
             Enter Hole ID, Hole Dip, Hole Azimuth and Alpha/Beta measurements to
-            calculate Dip and Dip Direction. The rock-mass RMR alert filter does
-            not hide discontinuity records.
+            calculate Dip and Dip Direction. The rock-mass RMR alert filter
+            does not hide discontinuity records.
+          </p>
+          <p className="mb-2 text-[11px] text-muted-foreground">
+            Alpha/Beta conversion assumes Hole Dip is measured downward from
+            horizontal, Hole Azimuth is clockwise from North, and Beta is
+            measured clockwise looking down-hole from the top/orientation mark.
+            Use the same core-reference convention throughout the workbook.
           </p>
           {renderIntervalTable(discontinuityColumns, holeIdRows)}
         </TabsContent>
