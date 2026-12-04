@@ -194,6 +194,24 @@ const numericValue = (value: string | undefined) => {
   const parsed = Number.parseFloat((value ?? "").replace(/[^0-9.+-]/g, ""));
   return Number.isFinite(parsed) ? parsed : null;
 };
+const downloadWorkbook = (workbook: XLSX.WorkBook, fileName: string) => {
+  const workbookBytes = XLSX.write(workbook, {
+    bookType: "xlsx",
+    type: "array",
+  });
+  const blob = new Blob([workbookBytes], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 /**
  * Converts oriented-core alpha/beta measurements using the same vector and
@@ -768,7 +786,10 @@ export default function LoggingData() {
   };
 
   const exportWorkbook = () => {
-    if (validationErrors.length) return toast.error(validationErrors[0]);
+    if (validationErrors.length)
+      toast.warning(
+        "The workbook will be exported. Complete Alpha/Beta and hole orientation values are still required before saving."
+      );
     const headerGroups = Array<string>(39).fill("");
     headerGroups[0] = "Hole ID";
     headerGroups[1] = "Depth";
@@ -940,7 +961,7 @@ export default function LoggingData() {
     });
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Sheet1");
-    XLSX.writeFile(
+    downloadWorkbook(
       workbook,
       `${csvSafeFileName(metadata.holeNo)}_HOLEID_Logging.xlsx`
     );
