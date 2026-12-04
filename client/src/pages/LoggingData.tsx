@@ -16,6 +16,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ModuleHeader, SectionLabel } from "@/components/ModuleHeader";
@@ -35,6 +42,11 @@ import { calculateRqdPercentage, findRqdHeaderIndex } from "@/lib/loggingRqd";
 type Row = Record<string, string>;
 type Metadata = Record<string, string>;
 type Column = readonly [string, string];
+type CoreConvention = { lineReference: "B" | "T"; measuredCoreEnd: "B" | "T" };
+const defaultCoreConvention: CoreConvention = {
+  lineReference: "B",
+  measuredCoreEnd: "B",
+};
 
 const metadataFields = [
   ["projectName", "Project name"],
@@ -184,20 +196,19 @@ const numericValue = (value: string | undefined) => {
 };
 
 /**
- * Converts oriented-core alpha/beta measurements to true dip/dip direction.
- * Convention: hole dip is positive downward from horizontal; azimuth is clockwise
- * from north; alpha is the angle between the discontinuity plane and the core axis;
- * beta is clockwise around the oriented core. The result is a lower-hemisphere
- * plane orientation in degrees.
+ * Converts oriented-core alpha/beta measurements using the same vector and
+ * quadrant sequence as Coreorientationconversionsheet_NJVBHNo.NSM002.xls.
+ * The application uses the workbook's default B/B convention, for which S = beta.
  */
-function alphaBetaToTrueOrientation(
+export function alphaBetaToTrueOrientation(
   alphaText: string,
   betaText: string,
   holeDipText: string,
-  holeAzimuthText: string
+  holeAzimuthText: string,
+  convention: CoreConvention = defaultCoreConvention
 ) {
   if (
-    validateAngleText(alphaText, "Alpha / Dip", 0, 180) ||
+    validateAngleText(alphaText, "Alpha / Dip", 0, 90) ||
     validateAngleText(betaText, "Beta / Dip Dir.", 0, 360) ||
     validateAngleText(holeDipText, "Hole Dip", 0, 90) ||
     validateAngleText(holeAzimuthText, "Hole Azimuth", 0, 360)
@@ -207,52 +218,65 @@ function alphaBetaToTrueOrientation(
   const beta = numericValue(betaText);
   const holeDip = numericValue(holeDipText);
   const holeAzimuth = numericValue(holeAzimuthText);
-  if ([alpha, beta, holeDip, holeAzimuth].some(value => value === null))
+  if (
+    alpha === null ||
+    beta === null ||
+    holeDip === null ||
+    holeAzimuth === null
+  )
     return { dip: "", dipDirection: "" };
 
   const rad = Math.PI / 180;
-  const dip = Math.max(0, Math.min(90, holeDip as number)) * rad;
-  const azimuth = ((((holeAzimuth as number) % 360) + 360) % 360) * rad;
-  const alphaRad = Math.max(0, Math.min(180, alpha as number)) * rad;
-  const betaRad = ((((beta as number) % 360) + 360) % 360) * rad;
-  const axis = {
-    e: Math.sin(azimuth) * Math.cos(dip),
-    n: Math.cos(azimuth) * Math.cos(dip),
-    u: -Math.sin(dip),
-  };
-  const reference =
-    Math.abs(axis.u) < 0.95 ? { e: 0, n: 0, u: 1 } : { e: 1, n: 0, u: 0 };
-  const cross = (a: typeof axis, b: typeof axis) => ({
-    e: a.n * b.u - a.u * b.n,
-    n: a.u * b.e - a.e * b.u,
-    u: a.e * b.n - a.n * b.e,
-  });
-  const length = (v: typeof axis) => Math.hypot(v.e, v.n, v.u);
-  const normalize = (v: typeof axis) => {
-    const size = length(v) || 1;
-    return { e: v.e / size, n: v.n / size, u: v.u / size };
-  };
-  const radial = normalize(cross(axis, reference));
-  const transverse = normalize(cross(axis, radial));
-  const poleAngle = Math.PI / 2 - Math.min(Math.PI / 2, alphaRad);
-  let pole = normalize({
-    e:
-      Math.cos(poleAngle) * axis.e +
-      Math.sin(poleAngle) *
-        (Math.cos(betaRad) * radial.e + Math.sin(betaRad) * transverse.e),
-    n:
-      Math.cos(poleAngle) * axis.n +
-      Math.sin(poleAngle) *
-        (Math.cos(betaRad) * radial.n + Math.sin(betaRad) * transverse.n),
-    u:
-      Math.cos(poleAngle) * axis.u +
-      Math.sin(poleAngle) *
-        (Math.cos(betaRad) * radial.u + Math.sin(betaRad) * transverse.u),
-  });
-  if (pole.u < 0) pole = { e: -pole.e, n: -pole.n, u: -pole.u };
-  const trueDip = Math.atan2(Math.hypot(pole.e, pole.n), pole.u) / rad;
-  const normalBearing = (Math.atan2(pole.e, pole.n) / rad + 360) % 360;
-  const trueDipDirection = (normalBearing + 180) % 360;
+  const clamp = (value: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, value));
+  const normalizeAzimuth = (value: number) =>
+    ((value % 360) + 360) % 360;
+
+  // Workbook column H: S depends on the line position and measured core end.
+  const s =
+    convention.lineReference === "T" && convention.measuredCoreEnd === "B"
+      ? beta + 180
+      : convention.lineReference === "T" && convention.measuredCoreEnd === "T"
+        ? -beta
+        : convention.lineReference === "B" && convention.measuredCoreEnd === "B"
+          ? beta
+          : 180 - beta;
+  const normalizedS = normalizeAzimuth(s);
+  const d = 90 - alpha;
+  const f = 90 - holeDip;
+  const q = normalizeAzimuth(holeAzimuth);
+
+  // Workbook columns J:R: rotate the local structure vector first by f,
+  // then by the hole bearing q.
+  const x = Math.cos(normalizedS * rad) * Math.sin(d * rad);
+  const y = Math.sin(normalizedS * rad) * Math.sin(d * rad);
+  const z = Math.cos(d * rad);
+  const xPrime = x * Math.cos(f * rad) + z * Math.sin(f * rad);
+  const yPrime = y;
+  const zPrime = z * Math.cos(f * rad) - x * Math.sin(f * rad);
+  const xDoublePrime = xPrime * Math.cos(q * rad) - yPrime * Math.sin(q * rad);
+  const yDoublePrime = yPrime * Math.cos(q * rad) + xPrime * Math.sin(q * rad);
+  const zDoublePrime = zPrime;
+
+  // Workbook columns T:V: calculate the quadrant-safe direction and dip.
+  // The workbook uses ABS(DEGREES(ATAN(Y'' / X''))), not atan2.
+  const directionAngle =
+    Math.abs(Math.atan(yDoublePrime / xDoublePrime) / rad);
+  const dipDirectionPrime =
+    yDoublePrime >= 0 && xDoublePrime >= 0
+      ? directionAngle + 180
+      : yDoublePrime >= 0 && xDoublePrime < 0
+        ? 360 - directionAngle
+        : yDoublePrime < 0 && xDoublePrime >= 0
+          ? 180 - directionAngle
+          : directionAngle;
+  const dipPrime =
+    Math.acos(clamp(zDoublePrime, -1, 1)) / rad;
+  const trueDip = dipPrime > 90 ? 180 - dipPrime : dipPrime;
+  const trueDipDirection =
+    dipPrime > 90
+      ? normalizeAzimuth(dipDirectionPrime > 180 ? dipDirectionPrime - 180 : dipDirectionPrime + 180)
+      : normalizeAzimuth(dipDirectionPrime);
   return {
     dip: String(Math.round(trueDip)),
     dipDirection: String(Math.round(trueDipDirection)),
@@ -343,7 +367,11 @@ function normalizeRoughnessValue(value: string) {
   );
 }
 
-function valueFor(row: Row, key: string) {
+function valueFor(
+  row: Row,
+  key: string,
+  convention: CoreConvention = defaultCoreConvention
+) {
   if (key === "holeId" || key === "holeDip" || key === "holeAzimuth")
     return row[key] ?? "";
   if (key === "rqdPercent") {
@@ -367,7 +395,8 @@ function valueFor(row: Row, key: string) {
       row.alphaDip ?? "",
       row.betaDipDir ?? "",
       row.holeDip ?? "",
-      row.holeAzimuth ?? ""
+      row.holeAzimuth ?? "",
+      convention
     )[key];
   }
   return row[key] ?? "";
@@ -449,7 +478,7 @@ function orientationErrors(rows: Row[]) {
       alphaText,
       `Interval ${index + 1} Alpha / Dip`,
       0,
-      180
+      90
     );
     const betaError = validateAngleText(
       betaText,
@@ -472,6 +501,9 @@ export default function LoggingData() {
   const [comments, setComments] = useState("");
   const [selectedLogId, setSelectedLogId] = useState<number | null>(null);
   const [showRmrAlertsOnly, setShowRmrAlertsOnly] = useState(false);
+  const [coreConvention, setCoreConvention] = useState<CoreConvention>(
+    defaultCoreConvention
+  );
   const [holeIdSearch, setHoleIdSearch] = useState("");
   const [fillDrag, setFillDrag] = useState<{
     key: string;
@@ -717,8 +749,8 @@ export default function LoggingData() {
       .map(row => ({
         ...row,
         rqdPercent: valueFor(row, "rqdPercent"),
-        dip: valueFor(row, "dip"),
-        dipDirection: valueFor(row, "dipDirection"),
+        dip: valueFor(row, "dip", coreConvention),
+        dipDirection: valueFor(row, "dipDirection", coreConvention),
       }));
     if (!validRows.length)
       return toast.error("Add at least one logging interval");
@@ -884,7 +916,7 @@ export default function LoggingData() {
           });
           derivedColumns.forEach(([key], index) => {
             output[exportColumnIndexes[sourceColumns.length + index]] =
-              valueFor(row, key);
+              valueFor(row, key, coreConvention);
           });
           return output;
         }),
@@ -1059,12 +1091,12 @@ export default function LoggingData() {
                               0,
                               360
                             )
-                          : key === "alphaDip"
+                            : key === "alphaDip"
                             ? validateAngleText(
                                 row.alphaDip ?? "",
                                 `Interval ${index + 1} Alpha / Dip`,
                                 0,
-                                180
+                                90
                               )
                             : key === "betaDipDir"
                               ? validateAngleText(
@@ -1083,7 +1115,7 @@ export default function LoggingData() {
                     "roughnessState",
                     "rmr",
                   ].includes(key);
-                  const fieldValue = valueFor(row, key);
+                  const fieldValue = valueFor(row, key, coreConvention);
                   const handlePaste = (event: ClipboardEvent) => {
                     event.preventDefault();
                     pasteGrid(
@@ -1443,9 +1475,56 @@ export default function LoggingData() {
           <p className="mb-2 text-[11px] text-muted-foreground">
             Alpha/Beta conversion assumes Hole Dip is measured downward from
             horizontal, Hole Azimuth is clockwise from North, and Beta is
-            measured clockwise looking down-hole from the top/orientation mark.
-            Use the same core-reference convention throughout the workbook.
+            measured clockwise looking down-hole from the orientation mark.
+            Select the reference-line position and measured core end used by
+            the reference workbook; files without these columns default to B/B.
           </p>
+          <div className="mb-3 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <Label className="swiss-label text-[10px]">
+                Borehole reference line
+              </Label>
+              <Select
+                value={coreConvention.lineReference}
+                onValueChange={value =>
+                  setCoreConvention(current => ({
+                    ...current,
+                    lineReference: value as "B" | "T",
+                  }))
+                }
+              >
+                <SelectTrigger className="mt-1 rounded-none border-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="B">Line on Bottom (B)</SelectItem>
+                  <SelectItem value="T">Line on Top (T)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="swiss-label text-[10px]">
+                Measured core end
+              </Label>
+              <Select
+                value={coreConvention.measuredCoreEnd}
+                onValueChange={value =>
+                  setCoreConvention(current => ({
+                    ...current,
+                    measuredCoreEnd: value as "B" | "T",
+                  }))
+                }
+              >
+                <SelectTrigger className="mt-1 rounded-none border-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="B">Bottom of Top core (B)</SelectItem>
+                  <SelectItem value="T">Top of Bottom core (T)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           {renderIntervalTable(discontinuityColumns, holeIdRows)}
         </TabsContent>
 
